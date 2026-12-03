@@ -127,13 +127,21 @@ impl<'de> serde::Deserialize<'de> for MatrixServerName {
 /// See Matrix spec Appendix [4.3.1](https://spec.matrix.org/v1.19/appendices/#user-identifiers) and [4.3.1.1](https://spec.matrix.org/v1.19/appendices/#historical-user-ids) for context.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct MatrixUserId {
-    pub username: String,
-    pub homeserver: MatrixServerName,
+    username: String,
+    homeserver: MatrixServerName,
 }
 
 impl MatrixUserId {
     pub fn display(&self) -> String {
         format!("{self}")
+    }
+
+    pub const fn username(&self) -> &str {
+        self.username.as_str()
+    }
+
+    pub const fn homeserver(&self) -> &MatrixServerName {
+        &self.homeserver
     }
 }
 
@@ -168,6 +176,63 @@ pub enum MatrixUserIdParseError {
     Homeserver(#[from] MatrixServerNameParseError),
     #[error("No homeserver part detected.")]
     NoHomeserver(),
+}
+
+/// This encodes the `username` according to [Appendix 4.3.1.2. of version v1.19 of the Matrix Specification](https://spec.matrix.org/v1.19/appendices/#mapping-from-other-character-sets).
+fn encode_matrix_username(username: &str) -> String {
+    // Regarding "1. Encode character strings as UTF-8.":
+    // Rust's `str` type has the following invariant:
+    // "Rust libraries may assume that string slices are always valid UTF-8."
+    // We therefore do not have to care for that here.
+    let mut output = String::with_capacity(username.len());
+    for c in username.chars() {
+        match c {
+            // A "regular" allowed character is taken as-is.
+            'a'..='z' | '0'..='9' | '.' | '-' | '/' | '+' => output.push(c),
+            // A `_` is used to prefix lower-cased uppercase letters, thus it itself needs to be encoded as `__`.
+            '_' => output.push_str("__"),
+            // ASCII uppercase characters are lower-cased and prefixed by `_`.
+            'A'..='Z' => {
+                output.push('_');
+                output.push(c.to_ascii_lowercase());
+            }
+            // All other characters are encoded by their UTF-8 bytes.
+            // This includes `=` which is an allowed character but needs to be encoded as well
+            // as it is the start of the encoded byte sequences.
+            c => {
+                // UTF-8 characters do not exceed 4 byte.
+                let mut utf8: [u8; 4] = Default::default();
+                let utf8 = c.encode_utf8(&mut utf8);
+                for byte in utf8.bytes() {
+                    use std::fmt::Write;
+                    write!(&mut output, "={byte:02x}").expect("String formatting should not fail");
+                }
+            }
+        };
+    }
+    tracing::debug!(original_username = username, encoded_username = output, "Encoded the username");
+    output
+}
+
+impl MatrixUserId {
+    /// Build a [`MatrixUserId`] from the `localpart` and `homeserver` parts.
+    ///
+    /// This encodes the localpart according to [Appendix 4.3.1.2. of version v1.19 of the Matrix Specification](https://spec.matrix.org/v1.19/appendices/#mapping-from-other-character-sets).
+    pub fn with_encoded_localpart(localpart: &str, homeserver: MatrixServerName) -> Self {
+        let username = encode_matrix_username(localpart);
+        Self { username, homeserver }
+    }
+
+    /// Build a [`MatrixUserId`] from the `localpart` and `homeserver` parts.
+    ///
+    /// This does not validate or encode the `localpart`.
+    /// If you need encoding, use [`with_encoded_localpart`](Self::with_encoded_localpart) instead.
+    pub const fn from_parts(localpart: String, homeserver: MatrixServerName) -> Self {
+        Self {
+            username: localpart,
+            homeserver,
+        }
+    }
 }
 
 impl std::str::FromStr for MatrixUserId {
@@ -233,5 +298,19 @@ impl Default for MatrixUserId {
                 port: None,
             },
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[rstest::rstest]
+    #[case::regular("alice.name", "alice.name")]
+    #[case::uppercase("Alice_Name", "_alice___name")]
+    #[case::special_characters(
+        "könig.østergård.der.iii..von.MEIẞEN = Der\0Beste",
+        "k=c3=b6nig.=c3=b8sterg=c3=a5rd.der.iii..von._m_e_i=e1=ba=9e_e_n=20=3d=20_der=00_beste"
+    )]
+    fn encode_matrix_username(#[case] input: &str, #[case] output: &str) {
+        assert_eq!(super::encode_matrix_username(input), output);
     }
 }

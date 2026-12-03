@@ -536,7 +536,7 @@ impl SynapseApi for SynapseClient {
     }
 
     fn homeserver_domain(&self) -> &crate::target::types::MatrixServerName {
-        &self.config.matrix_syncer_user_id.homeserver
+        self.config.matrix_syncer_user_id.homeserver()
     }
 
     /// See https://spec.matrix.org/v1.15/client-server-api/#get_matrixclientv3joined_rooms
@@ -688,7 +688,7 @@ impl SynapseApi for SynapseClient {
                 http::Method::POST,
                 kids_lib::types::ApiPath::from_segments(["users"]),
                 Some(serde_json::json!({
-                    "username": matrix_user_id.username,
+                    "username": matrix_user_id.username(),
                 })),
             )
             .await;
@@ -712,7 +712,7 @@ impl SynapseApi for SynapseClient {
             .send_mas_admin_request_single_get::<dto::mas::UserResponse>(kids_lib::types::ApiPath::from_segments([
                 "users",
                 "by-username",
-                &matrix_user_id.username,
+                matrix_user_id.username(),
             ]))
             .await?
             .data)

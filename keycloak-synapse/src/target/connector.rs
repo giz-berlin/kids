@@ -562,7 +562,7 @@ impl Connector {
         source_user: &(dyn kids_lib::interface::source::User + Send + Sync),
     ) -> Result<crate::target::types::MatrixUserId, KidsError> {
         match source_user.username() {
-            Some(username) => Ok(synapse_interactor.generate_matrix_user_id(username)),
+            Some(username) => Ok(synapse_interactor.generate_encoded_matrix_user_id(username)),
             None => {
                 const ERROR_CONTEXT: &str = "Generating matrix user id";
                 const ERROR_MSG: &str = "The matrix user id depends on the source username to be set but it was not.";

@@ -101,7 +101,7 @@ progress_msg "Verify users"
 USER_LIST=$(synadm --config-file "$SYNADM_CONFIG_FILE" user list --no-guests)
 echo "$USER_LIST" | jq
 TOTAL_NUMBER_OF_USERS=$(echo "$USER_LIST" | jq '.total')
-EXPECTED_NUMBER_OF_USERS=3
+EXPECTED_NUMBER_OF_USERS=4
 if [ $TOTAL_NUMBER_OF_USERS -ne $EXPECTED_NUMBER_OF_USERS ]; then
   echo "Found $TOTAL_NUMBER_OF_USERS users, expected $EXPECTED_NUMBER_OF_USERS."
   exit 1
@@ -110,11 +110,18 @@ fi
 ADMIN_USER_NAME="@admin:$PODMAN_SERVICE_HOSTNAME:$SYNAPSE_TLS_PORT"
 TESTUSER_USER_NAME="@testuser:$PODMAN_SERVICE_HOSTNAME:$SYNAPSE_TLS_PORT"
 SECOND_TESTUSER_USER_NAME="@secondtestuser:$PODMAN_SERVICE_HOSTNAME:$SYNAPSE_TLS_PORT"
+# The username is lowercase despite the one set in the Keycloak Realm is uppercase.
+# This is because Keycloak lowercases the username on import, so KIDS never sees the uppercase name.
+KING_USER_NAME="@k=c3=b6nig.=c3=b8sterg=c3=a5rd.der.iii..von.=00mei=c3=9fen:$PODMAN_SERVICE_HOSTNAME:$SYNAPSE_TLS_PORT"
 check_user_display_name "$ADMIN_USER_NAME" "admin" "$SYNADM_CONFIG_FILE"
 check_user_display_name "$SECOND_TESTUSER_USER_NAME" "Second Tester" "$SYNADM_CONFIG_FILE"
 check_user_email "$SECOND_TESTUSER_USER_NAME" "user@test.giz.berlin" "$SYNADM_CONFIG_FILE"
 check_user_display_name "$TESTUSER_USER_NAME" "First Tester" "$SYNADM_CONFIG_FILE"
 check_user_email "$TESTUSER_USER_NAME" "tester@test.giz.berlin" "$SYNADM_CONFIG_FILE"
+check_user_display_name "$KING_USER_NAME" "Østergård der III. von MEIẞEN" "$SYNADM_CONFIG_FILE"
+# The email is lowercase despite the one set in the Keycloak Realm is uppercase.
+# This is because Keycloak lowercases the email on import, so KIDS never sees the uppercase email.
+check_user_email "$KING_USER_NAME" "könig.østergård.der.iii.von.meissen@test.giz.berlin" "$SYNADM_CONFIG_FILE"
 
 progress_msg "Verify rooms"
 synadm --config-file "$SYNADM_CONFIG_FILE" room list | jq
@@ -129,7 +136,7 @@ fi
 PARENT_GROUP_ROOM_ID=$(synadm --config-file "$SYNADM_CONFIG_FILE" room list | jq -r ".rooms.[] | select(.canonical_alias == \"#testgroup:$PODMAN_SERVICE_HOSTNAME:$SYNAPSE_TLS_PORT\").room_id")
 CHILD_GROUP_ROOM_ID=$(synadm --config-file "$SYNADM_CONFIG_FILE" room list | jq -r ".rooms.[] | select(.canonical_alias == \"#testgroup-subgroup:$PODMAN_SERVICE_HOSTNAME:$SYNAPSE_TLS_PORT\").room_id")
 OTHER_CHILD_GROUP_ROOM_ID=$(synadm --config-file "$SYNADM_CONFIG_FILE" room list | jq -r ".rooms.[] | select(.canonical_alias == \"#testgroup-the_other_subgroup:$PODMAN_SERVICE_HOSTNAME:$SYNAPSE_TLS_PORT\").room_id")
-check_room "$PARENT_GROUP_ROOM_ID" "Test Group" "#testgroup:$PODMAN_SERVICE_HOSTNAME:$SYNAPSE_TLS_PORT" "$ADMIN_USER_NAME" 3 "$SYNADM_CONFIG_FILE"
+check_room "$PARENT_GROUP_ROOM_ID" "Test Group" "#testgroup:$PODMAN_SERVICE_HOSTNAME:$SYNAPSE_TLS_PORT" "$ADMIN_USER_NAME" 4 "$SYNADM_CONFIG_FILE"
 check_room "$CHILD_GROUP_ROOM_ID" "SubGroup" "#testgroup-subgroup:$PODMAN_SERVICE_HOSTNAME:$SYNAPSE_TLS_PORT" "$ADMIN_USER_NAME" 2 "$SYNADM_CONFIG_FILE"
 check_room "$OTHER_CHILD_GROUP_ROOM_ID" "Matrix child room" "#testgroup-the_other_subgroup:$PODMAN_SERVICE_HOSTNAME:$SYNAPSE_TLS_PORT" "$ADMIN_USER_NAME" 1 "$SYNADM_CONFIG_FILE"
 
@@ -139,6 +146,7 @@ check_room_membership "$CHILD_GROUP_ROOM_ID" "$ADMIN_USER_NAME" "$SYNADM_CONFIG_
 
 check_room_membership "$PARENT_GROUP_ROOM_ID" "$SECOND_TESTUSER_USER_NAME" "$SYNADM_CONFIG_FILE"
 check_room_membership "$PARENT_GROUP_ROOM_ID" "$TESTUSER_USER_NAME" "$SYNADM_CONFIG_FILE"
+check_room_membership "$PARENT_GROUP_ROOM_ID" "$KING_USER_NAME" "$SYNADM_CONFIG_FILE"
 
 check_room_membership "$CHILD_GROUP_ROOM_ID" "$TESTUSER_USER_NAME" "$SYNADM_CONFIG_FILE"
 
