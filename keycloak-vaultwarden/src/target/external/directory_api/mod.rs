@@ -18,7 +18,7 @@ pub struct DirectoryApiClient {
 
 impl DirectoryApiClient {
     pub async fn new(http: &HttpConfig, org_api_key: ApiKey) -> Result<Self, KidsError> {
-        let transport = ApiClient::new(http, "api", TokenAuthenticator::new(org_api_key, Scope::Organization)).await?;
+        let transport = ApiClient::new(http, &["api"], TokenAuthenticator::new(org_api_key, Scope::Organization)).await?;
         Ok(Self { transport })
     }
 

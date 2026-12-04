@@ -15,12 +15,12 @@ pub struct ApiClient<A: auth::Authenticator> {
     auth: A,
     base_url: url::Url,
     http_client: reqwest::Client,
-    path_prefix: &'static str,
+    path_prefix_segments: &'static [&'static str],
 }
 
 impl<A: auth::Authenticator> ApiClient<A> {
     /// Builds the client and obtains initial credentials.
-    pub async fn new(config: &HttpConfig, path_prefix: &'static str, auth: A) -> Result<Self, KidsError> {
+    pub async fn new(config: &HttpConfig, path_prefix_segments: &'static [&'static str], auth: A) -> Result<Self, KidsError> {
         let mut builder = reqwest::Client::builder().cookie_store(A::USES_SESSION_COOKIE);
         if config.insecure_disable_tls_verification {
             tracing::warn!("Verification of the Vaultwarden server certificate is disabled. Do not use this setting in a production environment!");
@@ -40,7 +40,7 @@ impl<A: auth::Authenticator> ApiClient<A> {
             auth,
             base_url,
             http_client,
-            path_prefix,
+            path_prefix_segments,
         };
         client.auth.refresh(&client.http_client, &client.base_url).await?;
         Ok(client)
@@ -107,7 +107,10 @@ impl<A: auth::Authenticator> ApiClient<A> {
         body: Option<B>,
         headers: &[(http::HeaderName, &str)],
     ) -> Result<reqwest::Response, KidsError> {
-        let url = join(&self.base_url, &format!("{}/{path}", self.path_prefix))?;
+        let url = path
+            .with_prepended_segments(self.path_prefix_segments.iter().copied())
+            .build_url(self.base_url.clone())
+            .map_err(|error| KidsError::InternalError(anyhow::anyhow!(error)))?;
         let mut request = self.http_client.request(method, url);
         if let Some(body) = body {
             request = request.json(&body);

@@ -16,7 +16,7 @@ pub struct VaultApiClient {
 
 impl VaultApiClient {
     pub async fn new(http: &HttpConfig, org_id: String, user_api_key: ApiKey) -> Result<Self, KidsError> {
-        let transport = ApiClient::new(http, "api", TokenAuthenticator::new(user_api_key, Scope::User)).await?;
+        let transport = ApiClient::new(http, &["api"], TokenAuthenticator::new(user_api_key, Scope::User)).await?;
         Ok(Self { org_id, transport })
     }
 

@@ -102,7 +102,7 @@ impl KentixClient {
         path: kids_lib::types::ApiPath,
         body: B,
     ) -> Result<T, kids_lib::error::KidsError> {
-        tracing::trace!(method = ?method, path = tracing::field::display(&path), body = ?body, json_body = ?serde_json::to_string(&body), "Performing request to Kentix");
+        tracing::trace!(?method, ?path, ?body, json_body = ?serde_json::to_string(&body), "Performing request to Kentix");
         self.send_request(method, path, Some(body)).await
     }
 
@@ -113,7 +113,11 @@ impl KentixClient {
         body: Option<B>,
     ) -> Result<T, kids_lib::error::KidsError> {
         let request = {
-            let mut builder = self.http_client.request(method, format!("{}{}", self.config.kentix_url, path));
+            let mut builder = self.http_client.request(
+                method,
+                path.build_url(self.config.kentix_url.clone())
+                    .map_err(|err| kids_lib::error::KidsError::InternalError(anyhow::anyhow!(err)))?,
+            );
             if let Some(body) = body {
                 builder = builder.json(&body);
             }

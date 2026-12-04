@@ -20,7 +20,7 @@ pub struct AdminClient {
 
 impl AdminClient {
     pub async fn new(http: &HttpConfig, admin_token: String) -> Result<Self, KidsError> {
-        let transport = ApiClient::new(http, "admin", AdminSessionAuthenticator::new(admin_token)).await?;
+        let transport = ApiClient::new(http, &["admin"], AdminSessionAuthenticator::new(admin_token)).await?;
         Ok(Self { transport })
     }
 

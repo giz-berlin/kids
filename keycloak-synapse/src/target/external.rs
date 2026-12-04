@@ -266,8 +266,8 @@ impl SynapseClient {
         Ok(access_token)
     }
 
-    fn construct_unauthenticated_request<B: serde::Serialize>(&self, method: http::Method, url: String, body: Option<B>) -> RequestBuilder {
-        let mut builder = self.http_client.request(method, &url);
+    fn construct_unauthenticated_request<B: serde::Serialize>(&self, method: http::Method, url: url::Url, body: Option<B>) -> RequestBuilder {
+        let mut builder = self.http_client.request(method, url);
         if let Some(body) = body {
             builder = builder.json(&body)
         }
@@ -277,7 +277,7 @@ impl SynapseClient {
     async fn construct_authenticated_request<B: serde::Serialize>(
         &self,
         method: http::Method,
-        url: String,
+        url: url::Url,
         body: Option<B>,
         token: impl std::fmt::Display,
     ) -> RequestBuilder {
@@ -370,7 +370,7 @@ impl SynapseClient {
                 "Number of returned entities does not match reported total number of entities"
             );
             return Err(kids_lib::error::KidsError::RequestFailed(
-                format!("{path}"),
+                format!("{path:?}"),
                 anyhow::anyhow!("Number of returned entities does not match reported total number of entities"),
             ));
         }
@@ -391,9 +391,11 @@ impl SynapseClient {
         body: Option<B>,
     ) -> Result<T, KidsError> {
         let mas_access_token = self.api_access.mas_account.get_access_token().await.map_err(error_to_kids_error)?;
-        let request = self
-            .construct_authenticated_request(method, format!("{}api/admin/v1/{}", self.parsed_mas_url, path), body, mas_access_token)
-            .await;
+        let url = path
+            .with_prepended_segments(["api", "admin", "v1"])
+            .build_url(self.parsed_mas_url.clone())
+            .map_err(error_to_kids_error)?;
+        let request = self.construct_authenticated_request(method, url, body, mas_access_token).await;
         self.send_request(request).await
     }
 
@@ -404,14 +406,11 @@ impl SynapseClient {
         body: Option<B>,
     ) -> Result<T, KidsError> {
         let token = self.get_admin_access_token(crate::target::types::matrix_api_scope()).await?;
-        let request = self
-            .construct_authenticated_request(
-                method,
-                format!("{}_matrix/client/v3/{}", self.parsed_homeserver_url, path),
-                body,
-                &token.access_token.0,
-            )
-            .await;
+        let url = path
+            .with_prepended_segments(["_matrix", "client", "v3"])
+            .build_url(self.parsed_homeserver_url.clone())
+            .map_err(error_to_kids_error)?;
+        let request = self.construct_authenticated_request(method, url, body, &token.access_token.0).await;
         self.send_request(request).await
     }
 
@@ -427,14 +426,11 @@ impl SynapseClient {
         body: Option<B>,
     ) -> Result<T, KidsError> {
         let token = self.get_admin_access_token(crate::target::types::synapse_api_scope()).await?;
-        let request = self
-            .construct_authenticated_request(
-                method,
-                format!("{}_synapse/admin/{}/{}", self.parsed_homeserver_url, api_version, path),
-                body,
-                &token.access_token.0,
-            )
-            .await;
+        let url = path
+            .with_prepended_segments(["_synapse", "admin", api_version])
+            .build_url(self.parsed_homeserver_url.clone())
+            .map_err(error_to_kids_error)?;
+        let request = self.construct_authenticated_request(method, url, body, &token.access_token.0).await;
         self.send_request(request).await
     }
 
