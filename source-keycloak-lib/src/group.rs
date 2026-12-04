@@ -4,9 +4,8 @@ use kids_lib::error::KidsError;
 
 pub struct KeycloakGroup {
     pub keycloak_api: std::sync::Arc<dyn crate::external::KeycloakApi>,
-    pub parent_group: Option<std::sync::Arc<KeycloakGroup>>,
-    pub root_group: Option<std::sync::Arc<KeycloakGroup>>,
-
+    // pub parent_group: Option<std::sync::Arc<KeycloakGroup>>,
+    // pub root_group: Option<std::sync::Arc<KeycloakGroup>>,
     config: std::sync::Arc<crate::connector::KeycloakConfig>,
 
     id: String,
@@ -23,9 +22,8 @@ impl KeycloakGroup {
     ) -> Self {
         Self {
             keycloak_api,
-            parent_group: None,
-            root_group: None,
-
+            // parent_group: None,
+            // root_group: None,
             config,
 
             id: group_representation.id.expect("Keycloak group is expected to have an ID"),
@@ -35,20 +33,20 @@ impl KeycloakGroup {
         }
     }
 
-    pub fn new_with_parent(
-        keycloak_api: std::sync::Arc<dyn crate::external::KeycloakApi>,
-        config: std::sync::Arc<crate::connector::KeycloakConfig>,
-        group_representation: keycloak::types::GroupRepresentation,
-        parent: std::sync::Arc<KeycloakGroup>,
-    ) -> KeycloakGroup {
-        let mut group = Self::new_from_group_representation(keycloak_api, config, group_representation);
-        group.root_group = match &parent.root_group {
-            Some(root) => Some(root.clone()),
-            None => Some(parent.clone()),
-        };
-        group.parent_group = Some(parent);
-        group
-    }
+    // pub fn new_with_parent(
+    //     keycloak_api: std::sync::Arc<dyn crate::external::KeycloakApi>,
+    //     config: std::sync::Arc<crate::connector::KeycloakConfig>,
+    //     group_representation: keycloak::types::GroupRepresentation,
+    //     parent: std::sync::Arc<KeycloakGroup>,
+    // ) -> KeycloakGroup {
+    //     let mut group = Self::new_from_group_representation(keycloak_api, config, group_representation);
+    //     // group.root_group = match &parent.root_group {
+    //     //     Some(root) => Some(root.clone()),
+    //     //     None => Some(parent.clone()),
+    //     // };
+    //     // group.parent_group = Some(parent);
+    //     group
+    // }
 
     pub async fn from_webhook_group(
         keycloak_api: std::sync::Arc<dyn crate::external::KeycloakApi>,
@@ -58,8 +56,8 @@ impl KeycloakGroup {
         let group = keycloak_api.get_group(&webhook_group.id).await?;
         Ok(Self {
             keycloak_api,
-            parent_group: None,
-            root_group: None,
+            // parent_group: None,
+            // root_group: None,
             config,
             id: group.id.expect("Keycloak group is expected to have an ID"),
             name: group.name.expect("Keycloak group is expected to have a name"),
@@ -90,26 +88,23 @@ pub async fn resolve_group_with_ancestors(
         unresolved_chain.push(keycloak_api.get_group(parent_id).await?);
     }
 
-    // Build root to leaf, since `new_with_parent` needs the parent to already be constructed.
-    let mut parent = unresolved_chain
-        .last()
-        .unwrap()
-        .parent_id
-        .as_ref()
-        .and_then(|parent_id| cache.get(parent_id).cloned());
+    // // Build root to leaf, since `new_with_parent` needs the parent to already be constructed.
+    // let mut parent = unresolved_chain
+    //     .last()
+    //     .unwrap()
+    //     .parent_id
+    //     .as_ref()
+    //     .and_then(|parent_id| cache.get(parent_id).cloned());
     for representation in unresolved_chain.into_iter().rev() {
         // We can unwrap here because every Keycloak group has an ID.
         let id = representation.id.clone().unwrap();
-        let group_instance = match parent {
-            Some(parent) => std::sync::Arc::new(KeycloakGroup::new_with_parent(keycloak_api.clone(), config.clone(), representation, parent)),
-            None => std::sync::Arc::new(KeycloakGroup::new_from_group_representation(
-                keycloak_api.clone(),
-                config.clone(),
-                representation,
-            )),
-        };
+        let group_instance = std::sync::Arc::new(KeycloakGroup::new_from_group_representation(
+            keycloak_api.clone(),
+            config.clone(),
+            representation,
+        ));
         cache.insert(id, group_instance.clone());
-        parent = Some(group_instance);
+        // parent = Some(group_instance);
     }
 
     Ok(())
@@ -155,7 +150,7 @@ impl kids_lib::interface::source::Group for KeycloakGroup {
         Ok(sub_groups
             .into_iter()
             .map(|g| {
-                std::sync::Arc::new(KeycloakGroup::new_with_parent(self.keycloak_api.clone(), self.config.clone(), g, self.clone()))
+                std::sync::Arc::new(KeycloakGroup::new_from_group_representation(self.keycloak_api.clone(), self.config.clone(), g))
                     as std::sync::Arc<dyn kids_lib::interface::source::Group>
             })
             .collect())

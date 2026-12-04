@@ -52,11 +52,10 @@ impl kids_lib::interface::source::Source for Connector {
 
         while let Some(parent) = queue.pop_front() {
             for subgroup in self.keycloak_api.get_subgroups(parent.id()).await? {
-                let group_instance = std::sync::Arc::new(crate::group::KeycloakGroup::new_with_parent(
+                let group_instance = std::sync::Arc::new(crate::group::KeycloakGroup::new_from_group_representation(
                     self.keycloak_api.clone(),
                     self.config.clone(),
                     subgroup,
-                    parent.clone(),
                 ));
                 queue.push_back(group_instance.clone());
                 result.push(group_instance);
