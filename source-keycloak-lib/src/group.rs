@@ -136,19 +136,19 @@ impl kids_lib::interface::source::Group for KeycloakGroup {
         &self.attributes
     }
 
-    fn root_group(self: std::sync::Arc<Self>) -> std::sync::Arc<dyn kids_lib::interface::source::Group> {
-        match &self.root_group {
-            Some(root_group) => root_group.clone(),
-            None => self,
-        }
-    }
+    // fn root_group(self: std::sync::Arc<Self>) -> std::sync::Arc<dyn kids_lib::interface::source::Group> {
+    //     match &self.root_group {
+    //         Some(root_group) => root_group.clone(),
+    //         None => self,
+    //     }
+    // }
 
-    fn parent_group(&self) -> Option<std::sync::Arc<dyn kids_lib::interface::source::Group>> {
-        match &self.parent_group {
-            Some(parent_group) => Some(parent_group.clone()),
-            None => None,
-        }
-    }
+    // fn parent_group(&self) -> Option<std::sync::Arc<dyn kids_lib::interface::source::Group>> {
+    //     match &self.parent_group {
+    //         Some(parent_group) => Some(parent_group.clone()),
+    //         None => None,
+    //     }
+    // }
 
     async fn sub_groups(self: std::sync::Arc<Self>) -> Result<Vec<std::sync::Arc<dyn kids_lib::interface::source::Group>>, KidsError> {
         let sub_groups = self.keycloak_api.get_subgroups(self.id()).await?;
@@ -264,8 +264,8 @@ mod test {
         // then
         assert_eq!(sub_groups.len(), 1);
         assert_eq!(sub_groups[0].id(), constants::ANOTHER_SOURCE_GROUP_ID);
-        // also assigns parent relationships
-        assert!(std::sync::Arc::ptr_eq(&sub_groups[0].parent_group().unwrap(), &group));
-        assert!(std::sync::Arc::ptr_eq(&sub_groups[0].clone().root_group(), &group));
+        // // also assigns parent relationships
+        // assert!(std::sync::Arc::ptr_eq(&sub_groups[0].parent_group().unwrap(), &group));
+        // assert!(std::sync::Arc::ptr_eq(&sub_groups[0].clone().root_group(), &group));
     }
 }

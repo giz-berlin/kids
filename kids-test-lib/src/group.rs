@@ -37,13 +37,13 @@ impl kids_lib::interface::source::Group for Group {
         &self.attributes
     }
 
-    fn root_group(self: std::sync::Arc<Self>) -> std::sync::Arc<dyn kids_lib::interface::source::Group> {
-        self
-    }
+    // fn root_group(self: std::sync::Arc<Self>) -> std::sync::Arc<dyn kids_lib::interface::source::Group> {
+    //     self
+    // }
 
-    fn parent_group(&self) -> Option<std::sync::Arc<dyn kids_lib::interface::source::Group>> {
-        None
-    }
+    // fn parent_group(&self) -> Option<std::sync::Arc<dyn kids_lib::interface::source::Group>> {
+    //     None
+    // }
 
     async fn sub_groups(self: std::sync::Arc<Self>) -> Result<Vec<std::sync::Arc<dyn kids_lib::interface::source::Group>>, kids_lib::error::KidsError> {
         Ok(vec![])

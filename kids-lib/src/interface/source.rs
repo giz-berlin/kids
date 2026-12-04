@@ -123,10 +123,10 @@ pub trait Group {
     // There is no such target at the moment, but there might be in the future.
     // fn users(&self) -> Vec<Box<dyn User>>;
 
-    /// Farthest ancestor of this [Group]. If this group itself is a root group, returns this group.
-    fn root_group(self: std::sync::Arc<Self>) -> std::sync::Arc<dyn Group>;
-    /// The direct parent of this [Group]. Will return [None] if this group is a root group.
-    fn parent_group(&self) -> Option<std::sync::Arc<dyn Group>>;
+    // /// Farthest ancestor of this [Group]. If this group itself is a root group, returns this group.
+    // fn root_group(self: std::sync::Arc<Self>) -> std::sync::Arc<dyn Group>;
+    // /// The direct parent of this [Group]. Will return [None] if this group is a root group.
+    // fn parent_group(&self) -> Option<std::sync::Arc<dyn Group>>;
     /// All direct subgroups of this [Group]. Will not contain transitive subgroups (i.e. grandchildren or deeper).
     async fn sub_groups(self: std::sync::Arc<Self>) -> Result<Vec<std::sync::Arc<dyn Group>>, error::KidsError>;
     /// Get all [User]s included in this [Group].
