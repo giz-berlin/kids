@@ -30,10 +30,27 @@
 ///    the same name. Enforcing an ID mapping is necessary in order to notice and resolve the conflict here.
 pub type SharedResourceIdentifier = String;
 
+/// An error that indicates that a [`url`](url::Url) is `cannot-be-a-base`.
+#[derive(Debug, thiserror::Error)]
+#[error("The url '{url}' is cannot-be-a-base.")]
+pub struct UrlIsCannotBeABase {
+    url: url::Url,
+}
+
+impl From<url::Url> for UrlIsCannotBeABase {
+    fn from(value: url::Url) -> Self {
+        Self { url: value }
+    }
+}
+
 /// A properly encoded URL path.
 ///
 /// Use [`from_segments`](Self::from_segments) or
-/// [`from_segments_and_query``](Self::from_segments_and_query) to create it.
+/// [`from_segments_and_query`](Self::from_segments_and_query) to create it.
+///
+/// It will use [`url::PathSegmentsMut::extend`] to append the `segments` in an encoded way
+/// and [`url::form_urlencoded::Serializer::extend_pairs`] to append the `query_parameters` in an encoded way
+/// to an existing [`url::Url`] using [`Self::build_url`].
 #[derive(Debug, Clone)]
 pub struct ApiPath {
     segments: Vec<String>,
@@ -41,21 +58,15 @@ pub struct ApiPath {
 }
 
 impl ApiPath {
-    /// First, [url-encodes](urlencoding::encode) each `segment` in `segments`.
-    ///
-    /// Then, returns a path of the form `segments[0]/segments[1]/.../segments[N-1]` for the encoded `segments`.
+    /// Initialize the [`ApiPath`] with the `segments` and no `query_parameters`.
     pub fn from_segments<const N: usize>(segments: [&str; N]) -> Self {
         Self {
             segments: segments.into_iter().map(str::to_owned).collect(),
             query_parameters: vec![],
         }
     }
-    /// First, [url-encodes](urlencoding::encode) each `segment` in `segments` and each `value` in `query_parameters[i].1`.
-    ///
-    /// Then, returns a path of the form `segments[0]/.../segments[N-1]?query_parameters[0].0=query_parameters[0].1&...&query_parameters[M-1].0=query_parameters[M-1].1`
-    /// for the encoded `segments` and `query_parameters[i].1`.
-    ///
-    /// It does not encode the keys of the query parameters.
+
+    /// Initialize the [`ApiPath`] with the `segments` and the `query_parameters`.
     pub fn from_segments_and_query<const N: usize, const M: usize>(segments: [&str; N], query_parameters: [(&str, &str); M]) -> Self {
         Self {
             segments: segments.into_iter().map(str::to_owned).collect(),
@@ -63,28 +74,40 @@ impl ApiPath {
         }
     }
 
+    /// Add an additional query paramter of the form `key=value`.
     pub fn add_query_parameter(&mut self, key: impl Into<String>, value: impl Into<String>) {
         self.query_parameters.push((key.into(), value.into()));
     }
-}
 
-impl std::fmt::Display for ApiPath {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let encoded = {
-            let segments = self.segments.iter().map(|segment| urlencoding::encode(segment)).collect::<Vec<_>>();
-            let path_section = segments.join("/");
-            if self.query_parameters.is_empty() {
-                path_section
-            } else {
-                let query_parameters = self
-                    .query_parameters
-                    .iter()
-                    .map(|(key, value)| format!("{key}={}", urlencoding::encode(value)))
-                    .collect::<Vec<_>>();
-                let query_section = query_parameters.join("&");
-                format!("{path_section}?{query_section}")
-            }
+    /// Prepend the existing path segments with `segments`.
+    pub fn with_prepended_segments(mut self, segments: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        self.segments = {
+            let mut segments = segments.into_iter().map(|s| s.into()).collect::<Vec<_>>();
+            segments.extend(self.segments);
+            segments
         };
-        std::fmt::Display::fmt(&encoded, f)
+        self
+    }
+
+    /// Construct a fully encoded [`Url`](url::Url) given the [`ApiPath`] and the `base_url`.
+    ///
+    /// Returns [`UrlIsCannotBeABase`] when `base_url` is cannot-be-a-base.
+    pub fn build_url(self, mut base_url: url::Url) -> Result<url::Url, UrlIsCannotBeABase> {
+        // We manually check once whether the URL is cannot-be-a-base.
+        // Afterwards, we simply `expect` that this will not be an issue.
+        if base_url.cannot_be_a_base() {
+            return Err(base_url.into());
+        }
+        {
+            let mut segments = base_url
+                .path_segments_mut()
+                .expect("We asserted above that `base_url` is not cannot-be-a-base.");
+            segments.pop_if_empty().extend(self.segments);
+        }
+        {
+            let mut query_parameters = base_url.query_pairs_mut();
+            query_parameters.extend_pairs(self.query_parameters);
+        }
+        Ok(base_url)
     }
 }
