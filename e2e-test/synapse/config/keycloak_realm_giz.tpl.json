@@ -83,6 +83,28 @@
       ]
     },
     {
+      "id": "c011f98b-009e-4422-95d4-277161f0516a",
+      "username": "König.Østergård.der.III..von.\u0000MEIẞEN",
+      "email": "König.Østergård.der.III.von.MEISSEN@test.giz.berlin",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Østergård der III.",
+      "lastName": "von MEIẞEN",
+      "groups": [
+        "/TestGroup"
+      ],
+      "realmRoles": [
+        "SecondTestRealmRole"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password",
+          "temporary": false
+        }
+      ]
+    },
+    {
       "username": "service-account-keycloak_identity_syncer",
       "enabled": true,
       "serviceAccountClientId": "keycloak_identity_syncer",

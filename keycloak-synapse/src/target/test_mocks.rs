@@ -489,7 +489,7 @@ impl SynapseApiMocker {
             id: user.mas_user_id.clone(),
             r#type: dto::mas::internal::type_enums::User::User,
             attributes: dto::mas::internal::user::Attributes {
-                username: user.matrix_user_id.username.clone(),
+                username: user.matrix_user_id.username().to_owned(),
                 created_at: chrono::Utc::now(),
                 locked_at: user.locked.then(chrono::Utc::now),
                 deactivated_at: None,

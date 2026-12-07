@@ -13,18 +13,18 @@ impl SynapseInteractor {
         self.synapse_api.as_ref()
     }
 
-    pub fn generate_matrix_user_id(&self, username: &str) -> crate::target::types::MatrixUserId {
-        crate::target::types::MatrixUserId {
-            username: username.to_owned(),
-            homeserver: self.synapse_api.homeserver_domain().clone(),
-        }
+    /// Build a [`MatrixUserId`](crate::target::types::MatrixUserId) from the `username` and the [`homeserver_domain`](crate::target::external::SynapseApi::homeserver_domain) of the attached [`SynapseApi`](crate::target::external::SynapseApi).
+    ///
+    /// This encodes the localpart (`username`) according to [Appendix 4.3.1.2. of version v1.19 of the Matrix Specification](https://spec.matrix.org/v1.19/appendices/#mapping-from-other-character-sets).
+    pub fn generate_encoded_matrix_user_id(&self, username: &str) -> crate::target::types::MatrixUserId {
+        crate::target::types::MatrixUserId::with_encoded_localpart(username, self.synapse_api.homeserver_domain().clone())
     }
 
     pub async fn get_user_from_mas_user(
         &self,
         mas_user: crate::target::dto::mas::UserResponse,
     ) -> Result<crate::target::types::User, kids_lib::error::KidsError> {
-        let matrix_user_id = self.generate_matrix_user_id(mas_user.attributes.username.as_str());
+        let matrix_user_id = crate::target::types::MatrixUserId::from_parts(mas_user.attributes.username, self.synapse_api.homeserver_domain().clone());
         let source_user_id = self.synapse_api.get_source_user_id_for_mas_user_id(&mas_user.id).await?;
         let deactivated = mas_user.attributes.deactivated_at.is_some();
         let display_name = self.synapse_api.get_user_display_name(&matrix_user_id).await.unwrap_or(
