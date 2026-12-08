@@ -102,11 +102,13 @@ if restart_if_possible $KEYCLOAK_CONTAINER_NAME; [ $? -ne 0 ]; then
 
   cd ..
 
-  if [ ! -f ../keycloak/keycloak-webhook-spi-2.0.1.jar ]; then
+  SPI_JAR_COUNT=$(ls ../keycloak/keycloak-webhook-spi-*.jar 2>/dev/null | wc -l)
+  if [ "$SPI_JAR_COUNT" -ne 1 ]; then
+    echo "Found $SPI_JAR_COUNT keycloak-webhook-spi-<version>.jar files in ../keycloak, but exactly one is required."
     echo "Download the keycloak-webhook-spi jar from the latest pipeline in https://rechenknecht.net/giz/keycloak/keycloak-webhook-spi and place it in ../keycloak!"
-    echo "Note: In case the version of the plugin increased from 2.0.1, make sure that nothing broke in the update and change the version number in this file and in ../keycloak/.gitignore."
     exit 1
   fi
+  cp ../keycloak/keycloak-webhook-spi-*.jar ../keycloak/keycloak-webhook-spi.jar
 
   progress_msg "Starting $KEYCLOAK_CONTAINER_NAME podman container with hostname $PODMAN_SERVICE_HOSTNAME"
   envsubst < config/keycloak_realm_giz.tpl.json > config/keycloak_realm_giz.json
@@ -117,7 +119,7 @@ if restart_if_possible $KEYCLOAK_CONTAINER_NAME; [ $? -ne 0 ]; then
       -e KC_HTTPS_CERTIFICATE_FILE=/opt/keycloak/ca/$KEYCLOAK_CONTAINER_NAME.crt \
       -e KC_HTTPS_CERTIFICATE_KEY_FILE=/opt/keycloak/ca/$KEYCLOAK_CONTAINER_NAME.key \
       -v "./local_ca:/opt/keycloak/ca" -v "./config/keycloak_realm_giz.json:/opt/keycloak/data/import/keycloak_realm_giz.json" \
-      -v "../keycloak/keycloak-webhook-spi-2.0.1.jar:/opt/keycloak/providers/keycloak-webhook-spi-2.0.1.jar" \
+      -v "../keycloak/keycloak-webhook-spi.jar:/opt/keycloak/providers/keycloak-webhook-spi.jar" \
       -v "../keycloak/webhook-config.json:/opt/keycloak/conf/webhook-config.json" \
       -p "0.0.0.0:8443:8443" -p "127.0.0.1:9000:9000" \
       quay.io/keycloak/keycloak:26.2 start --import-realm

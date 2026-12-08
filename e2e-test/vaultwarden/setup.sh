@@ -41,11 +41,13 @@ render_template() {
 
 # Checks the webhook plugin and renders the realm template, both mounted into the keycloak container.
 prepare_keycloak() {
-  if [ ! -f ../keycloak/keycloak-webhook-spi-2.0.1.jar ]; then
+  SPI_JAR_COUNT=$(ls ../keycloak/keycloak-webhook-spi-*.jar 2>/dev/null | wc -l)
+  if [ "$SPI_JAR_COUNT" -ne 1 ]; then
+    echo "Found $SPI_JAR_COUNT keycloak-webhook-spi-<version>.jar files in ../keycloak, but exactly one is required."
     echo "Download the keycloak-webhook-spi jar from the latest pipeline in https://rechenknecht.net/giz/keycloak/keycloak-webhook-spi and place it in ../keycloak!"
-    echo "Note: In case the version of the plugin increased from 2.0.1, make sure that nothing broke in the update and change the version number in this file, in compose.yml and in ../keycloak/.gitignore."
     exit 1
   fi
+  cp ../keycloak/keycloak-webhook-spi-*.jar ../keycloak/keycloak-webhook-spi.jar
 
   progress_msg "Rendering keycloak realm config"
   render_template config/keycloak_realm_giz.tpl.json config/keycloak_realm_giz.json KEYCLOAK_REALM

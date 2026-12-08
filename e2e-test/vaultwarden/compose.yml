@@ -34,7 +34,7 @@ services:
       - label:disable
     volumes:
       - ./config/keycloak_realm_giz.json:/opt/keycloak/data/import/keycloak_realm_giz.json
-      - ../keycloak/keycloak-webhook-spi-2.0.1.jar:/opt/keycloak/providers/keycloak-webhook-spi-2.0.1.jar
+      - ../keycloak/keycloak-webhook-spi.jar:/opt/keycloak/providers/keycloak-webhook-spi.jar
       - ../keycloak/webhook-config.json:/opt/keycloak/conf/webhook-config.json
     ports:
       - 0.0.0.0:${KEYCLOAK_PORT}:8080
