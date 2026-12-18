@@ -149,7 +149,11 @@ impl kids_lib::interface::target::Target for Connector {
         self.interactor.delete_user(user_id).await
     }
 
-    async fn create_or_update_group(&mut self, source_group: Arc<dyn kids_lib::interface::source::Group + Send + Sync>) -> Result<(), KidsError> {
+    async fn create_or_update_group(
+        &mut self,
+        source_group: Arc<dyn kids_lib::interface::source::Group + Send + Sync>,
+        _is_in_full_sync: bool,
+    ) -> Result<(), KidsError> {
         let name = source_group.path().trim_start_matches('/');
         self.interactor.ensure_group(source_group.id(), name).await
     }

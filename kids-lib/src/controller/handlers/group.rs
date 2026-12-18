@@ -38,7 +38,7 @@ where
     tracing::info!(group_id = tracing::field::display(group.id()), "Creating or updating group");
     tracing::debug!(group = tracing::field::debug(group.clone()));
 
-    target.create_or_update_group(group).await?;
+    target.create_or_update_group(group, false).await?;
 
     Ok(axum::response::NoContent)
 }

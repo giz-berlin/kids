@@ -30,7 +30,7 @@ pub async fn full_sync<S: crate::interface::source::Source + Send + Sync + 'stat
         tracing::debug!(id = group.id(), "Upserting group");
 
         source_group_set.insert(group.id().to_owned());
-        target.create_or_update_group(group).await.context("upserting new group in target")?;
+        target.create_or_update_group(group, true).await.context("upserting new group in target")?;
     }
 
     for group in target_groups {

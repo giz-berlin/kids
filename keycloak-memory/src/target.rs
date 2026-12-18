@@ -52,7 +52,11 @@ impl kids_lib::interface::target::Target for Connector {
         Ok(())
     }
 
-    async fn create_or_update_group(&mut self, group: Arc<dyn kids_lib::interface::source::Group + Sync + Send>) -> Result<(), KidsError> {
+    async fn create_or_update_group(
+        &mut self,
+        group: Arc<dyn kids_lib::interface::source::Group + Sync + Send>,
+        _is_in_full_sync: bool,
+    ) -> Result<(), KidsError> {
         self.groups.insert(group.id().to_owned(), group);
         Ok(())
     }

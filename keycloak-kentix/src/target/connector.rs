@@ -99,12 +99,18 @@ impl kids_lib::interface::target::Target for Connector {
     async fn create_or_update_group(
         &mut self,
         group: std::sync::Arc<dyn kids_lib::interface::source::Group + Send + Sync>,
+        is_in_full_sync: bool,
     ) -> Result<(), kids_lib::error::KidsError> {
         tracing::trace!(source_group_id = group.id(), "Creating or updating group");
-        // Update all users in this group.
-        // If the update was for a role change, we need to update the users to reflect the new levelprofiles.
-        for user in group.users(true).await? {
-            self.create_or_update_user(user).await?;
+
+        if !is_in_full_sync {
+            // Update all users in this group.
+            // If the update was for a role change, we need to update the users to reflect the new levelprofiles.
+            // In a full sync, user updates will be triggered anyway,
+            // there is no reason to do it multiple times.
+            for user in group.users(true).await? {
+                self.create_or_update_user(user).await?;
+            }
         }
         Ok(())
     }
@@ -395,7 +401,7 @@ mod test {
                 let group = kids_test_lib::Group::new("1", None);
 
                 // when
-                let create_or_add_group_result = connector.create_or_update_group(std::sync::Arc::new(group)).await;
+                let create_or_add_group_result = connector.create_or_update_group(std::sync::Arc::new(group), false).await;
 
                 // then
                 assert!(matches!(create_or_add_group_result, Ok(())));

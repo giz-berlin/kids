@@ -472,7 +472,11 @@ impl kids_lib::interface::target::Target for Connector {
         Ok(())
     }
 
-    async fn create_or_update_group(&mut self, source_group: std::sync::Arc<dyn kids_lib::interface::source::Group + Send + Sync>) -> Result<(), KidsError> {
+    async fn create_or_update_group(
+        &mut self,
+        source_group: std::sync::Arc<dyn kids_lib::interface::source::Group + Send + Sync>,
+        is_in_full_sync: bool,
+    ) -> Result<(), KidsError> {
         tracing::debug!(source_group_id = source_group.id(), "Create or update group");
 
         // The target does only care about groups with the domain-specific attribute.
@@ -513,11 +517,15 @@ impl kids_lib::interface::target::Target for Connector {
         self.update_display_name(matrix_room_id, room_name_attr, source_group.name()).await;
         self.update_canonical_alias(matrix_room_id, &source_group).await;
 
-        // Update all contained users (transitively).
-        // Otherwise, a room newly containing the room name attr would not be populated
-        // as users are only added to rooms when they are themselves updated.
-        for source_user in source_group.users(true).await? {
-            self.create_or_update_user(source_user).await?;
+        if !is_in_full_sync {
+            // Update all contained users (transitively).
+            // Otherwise, a room newly containing the room name attr would not be populated
+            // as users are only added to rooms when they are themselves updated.
+            // In a full sync, user updates will be triggered anyway,
+            // there is no reason to do it multiple times.
+            for source_user in source_group.users(true).await? {
+                self.create_or_update_user(source_user).await?;
+            }
         }
 
         Ok(())
@@ -1026,7 +1034,7 @@ mod test {
                     .into();
 
                 // when
-                let created = connector.create_or_update_group(std::sync::Arc::new(group)).await;
+                let created = connector.create_or_update_group(std::sync::Arc::new(group), false).await;
 
                 // then
                 created.expect("Error creating or updating group");
@@ -1054,7 +1062,7 @@ mod test {
                     .into();
 
                 // when
-                let created = connector.create_or_update_group(std::sync::Arc::new(group)).await;
+                let created = connector.create_or_update_group(std::sync::Arc::new(group), false).await;
 
                 // then
                 created.expect("Error creating or updating group");
@@ -1084,7 +1092,7 @@ mod test {
                         .into();
 
                     // when
-                    let created = connector.create_or_update_group(std::sync::Arc::new(group.clone())).await;
+                    let created = connector.create_or_update_group(std::sync::Arc::new(group.clone()), false).await;
 
                     // then
                     created.expect("Error creating or updating group");
@@ -1104,7 +1112,7 @@ mod test {
                         .into();
 
                     // when
-                    let created = connector.create_or_update_group(std::sync::Arc::new(group)).await;
+                    let created = connector.create_or_update_group(std::sync::Arc::new(group), false).await;
 
                     // then
                     created.expect("Error creating or updating group");
@@ -1136,7 +1144,7 @@ mod test {
                     // 1. Without attribute, nothing happens.
 
                     // when
-                    let created = connector.create_or_update_group(std::sync::Arc::new(group.clone())).await;
+                    let created = connector.create_or_update_group(std::sync::Arc::new(group.clone()), false).await;
 
                     // then
                     created.expect("Error creating or updating group");
@@ -1150,7 +1158,7 @@ mod test {
                         .insert(connector.config.source_room_name_attr.clone(), vec!["group_name".to_owned()]);
 
                     // when
-                    let created = connector.create_or_update_group(std::sync::Arc::new(group.clone())).await;
+                    let created = connector.create_or_update_group(std::sync::Arc::new(group.clone()), false).await;
 
                     // then
                     created.expect("Error creating or updating group");
@@ -1162,7 +1170,7 @@ mod test {
                     group.attributes.clear();
 
                     // when
-                    let created = connector.create_or_update_group(std::sync::Arc::new(group.clone())).await;
+                    let created = connector.create_or_update_group(std::sync::Arc::new(group.clone()), false).await;
 
                     // then
                     created.expect("Error creating or updating group");
@@ -1197,7 +1205,7 @@ mod test {
                         .into();
 
                     // when
-                    let created = connector.create_or_update_group(std::sync::Arc::new(group.clone())).await;
+                    let created = connector.create_or_update_group(std::sync::Arc::new(group.clone()), false).await;
 
                     // then
                     created.expect("Error creating or updating group");
@@ -1234,7 +1242,7 @@ mod test {
                         .into();
 
                     // when
-                    let created = connector.create_or_update_group(std::sync::Arc::new(group)).await;
+                    let created = connector.create_or_update_group(std::sync::Arc::new(group), false).await;
 
                     // then
                     created.expect("Error creating or updating group");
@@ -1266,7 +1274,7 @@ mod test {
                     .can_get_room_canonical_alias_all_rooms()
                     .into();
                 {
-                    let created = connector.create_or_update_group(std::sync::Arc::new(group)).await;
+                    let created = connector.create_or_update_group(std::sync::Arc::new(group), false).await;
                     created.expect("Error creating or updating group");
                     let all_groups = connector.all_groups().await.unwrap();
                     assert!(all_groups.contains(&group_id));
@@ -1310,7 +1318,7 @@ mod test {
                     .can_get_room_canonical_alias_all_rooms()
                     .into();
                 let matrix_room_id = {
-                    let created = connector.create_or_update_group(std::sync::Arc::new(group)).await;
+                    let created = connector.create_or_update_group(std::sync::Arc::new(group), false).await;
                     created.expect("Error creating or updating group");
                     let all_groups = connector.all_groups().await.unwrap();
                     assert!(all_groups.contains(&group_id));
@@ -1379,7 +1387,7 @@ mod test {
                     .can_get_room_canonical_alias_all_rooms()
                     .into();
                 let matrix_room_id = {
-                    let created = connector.create_or_update_group(std::sync::Arc::new(group)).await;
+                    let created = connector.create_or_update_group(std::sync::Arc::new(group), false).await;
                     created.expect("Error creating or updating group");
                     let all_groups = connector.all_groups().await.unwrap();
                     assert!(all_groups.contains(&group_id));

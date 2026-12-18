@@ -45,7 +45,13 @@ pub trait Target: Sized {
     ///
     /// When dealing with a group hierarchy, this method should be called for the parent groups
     /// before the child groups.
-    async fn create_or_update_group(&mut self, group: std::sync::Arc<dyn crate::interface::source::Group + Send + Sync>) -> Result<(), error::KidsError>;
+    ///
+    /// When this method is called as part of a full sync, `is_in_full_sync` will be `true`, otherwise it is `false`.
+    async fn create_or_update_group(
+        &mut self,
+        group: std::sync::Arc<dyn crate::interface::source::Group + Send + Sync>,
+        is_in_full_sync: bool,
+    ) -> Result<(), error::KidsError>;
 
     /// Update user attributes in the target system to match those of the given [source user](source::interface::User).
     /// If the user is not yet present in the target system, create it.

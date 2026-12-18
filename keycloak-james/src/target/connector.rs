@@ -147,7 +147,11 @@ impl kids_lib::interface::target::Target for Connector {
         Ok(())
     }
 
-    async fn create_or_update_group(&mut self, source_group: std::sync::Arc<dyn kids_lib::interface::source::Group + Sync + Send>) -> Result<(), KidsError> {
+    async fn create_or_update_group(
+        &mut self,
+        source_group: std::sync::Arc<dyn kids_lib::interface::source::Group + Sync + Send>,
+        is_in_full_sync: bool,
+    ) -> Result<(), KidsError> {
         let source_group_id = source_group.id();
         let has_lists_in_source = source_group.attributes().contains_key(&self.config.source_james_list_attr);
         let has_teams_in_source = source_group.attributes().contains_key(&self.config.source_james_team_attr);
@@ -235,10 +239,12 @@ impl kids_lib::interface::target::Target for Connector {
             self.delete_all_aliases_and_members_from_list(&list_uuid_email, &[]).await?;
         }
 
-        if users_need_update {
+        if !is_in_full_sync && users_need_update {
             // Update all users in the group and its subgroups.
             // Otherwise, newly added lists / groups would not be populated
             // as users are only added to them when they are themselves updated.
+            // In a full sync, user updates will be triggered anyway,
+            // there is no reason to do it multiple times.
             for source_user in source_group.users(true).await? {
                 self.create_or_update_user(source_user).await?;
             }
