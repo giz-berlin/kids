@@ -62,7 +62,7 @@ mod internal {
     #[cfg_attr(test, derive(typed_builder::TypedBuilder))]
     #[cfg_attr(test, builder(mutators(
         pub fn with_levelprofile(&mut self, levelprofile_id: impl Into<LevelprofileId>) {
-            self.levelprofiles.push(levelprofile_id.into());
+            self.levelprofiles.insert(levelprofile_id.into());
         }
     )))]
     pub struct User {
@@ -80,7 +80,7 @@ mod internal {
         #[cfg_attr(test, builder(setter(into)))]
         pub emergency_access: UserEmergencyAccess,
         #[cfg_attr(test, builder(via_mutators))]
-        pub levelprofiles: Vec<LevelprofileId>,
+        pub levelprofiles: std::collections::HashSet<LevelprofileId>,
         #[cfg_attr(test, builder(setter(into, strip_option)))]
         pub rfid_uid: Option<UserRfidUid>,
         #[cfg_attr(test, builder(setter(into, strip_option)))]
