@@ -134,7 +134,7 @@ impl kids_lib::interface::source::User for KeycloakUser {
 
 // The received objects are expected to contain more fields.
 // We explicitly don't use `deny_unknown_fields` here to allow that.
-#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 pub struct KeycloakWebhookUser {
     pub id: String,
 }

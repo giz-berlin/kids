@@ -38,8 +38,8 @@ pub trait Source {
     /// Must derive from [serde::de::DeserializeOwned] because it will be deserialized from a
     /// TOML configuration file.
     type Config: serde::de::DeserializeOwned;
-    type UserWebhookPayload: serde::de::DeserializeOwned + Send + Sync + schemars::JsonSchema;
-    type GroupWebhookPayload: serde::de::DeserializeOwned + Send + Sync + schemars::JsonSchema;
+    type UserWebhookPayload: std::fmt::Debug + serde::de::DeserializeOwned + Send + Sync + schemars::JsonSchema;
+    type GroupWebhookPayload: std::fmt::Debug + serde::de::DeserializeOwned + Send + Sync + schemars::JsonSchema;
 
     fn info(&self) -> String;
 

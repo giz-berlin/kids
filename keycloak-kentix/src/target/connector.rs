@@ -100,13 +100,21 @@ impl kids_lib::interface::target::Target for Connector {
         &mut self,
         group: std::sync::Arc<dyn kids_lib::interface::source::Group + Send + Sync>,
     ) -> Result<(), kids_lib::error::KidsError> {
+        use tracing::Instrument as _;
         tracing::trace!(source_group_id = group.id(), "Creating or updating group");
-        // Update all users in this group.
-        // If the update was for a role change, we need to update the users to reflect the new levelprofiles.
-        for user in group.users(true).await? {
-            self.create_or_update_user(user).await?;
+
+        let span = tracing::debug_span!("create_or_update_group", ?group);
+
+        async move {
+            // Update all users in this group.
+            // If the update was for a role change, we need to update the users to reflect the new levelprofiles.
+            for user in group.users(true).await? {
+                self.create_or_update_user(user).await?;
+            }
+            Ok(())
         }
-        Ok(())
+        .instrument(span)
+        .await
     }
 
     async fn create_or_update_user(
