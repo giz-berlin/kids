@@ -25,6 +25,7 @@ You need to set at least the following values for a KIDS webhook:
 - Only enable the `Client Credentials Grant` authentication flow.
 - Leave all URLs blank as Keycloak does not redirect to the client.
 - Disable `Full Scope allowed` in the dedicated client scope.
+- Add the client scope `kc-admin-api` (type: `Default`) to the client.
 - Add the following client roles to the dedicated client scope:
   - `view-users` (client role of the `realm-management` client)
   - `view-clients` (client role of the `realm-management` client)
